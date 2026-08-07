@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ate and Left No Crumbs</title>
+    <style>
+        :root {
+            --bg-lavender: #E6E6FA;
+            --bg-purple: #D8B4F8;
+            --primary-purple: #8A2BE2;
+            --card-cream: #FFFDD0;
+            --text-dark: #2C2C2C;
+            --soft-blue: #AEC6CF;
+            --pastel-green: #77DD77;
+            --soft-red: #FF6B6B;
+            --border-pixel: #4A3E3D;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-lavender);
+            font-family: 'Times New Roman', Times, serif;
+            color: var(--text-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 800px;
+            height: 650px;
+            background-color: var(--card-cream);
+            border: 6px solid var(--border-pixel);
+            box-shadow: 8px 8px 0px var(--border-pixel);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 8px;
+        }
+
+        /* Top HUD */
+        #top-hud {
+            background-color: var(--bg-purple);
+            border-bottom: 4px solid var(--border-pixel);
+            padding: 8px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .hud-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 16px;
+            background-color: #fff;
+            border: 2px solid var(--border-pixel);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--pastel-green);
+            transition: width 0.3s ease;
+        }
+
+        /* Controls / Audio */
+        .audio-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 100;
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-pixel-sm {
+            background-color: var(--soft-blue);
+            border: 2px solid var(--border-pixel);
+            box-shadow: 2px 2px 0px var(--border-pixel);
+            padding: 4px 8px;
+            font-family: 'Times New Roman', Times, serif;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .btn-pixel-sm:active {
+            transform: translate(2px, 2px);
+            box-shadow: 0px 0px 0px var(--border-pixel);
+        }
+
+        /* Main View Container */
+        .view {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        /* Buttons */
+        .btn-pixel {
+            background-color: var(--bg-purple);
+            border: 3px solid var(--border-pixel);
+            box-shadow: 4px 4px 0px var(--border-pixel);
+            padding: 12px 24px;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+            margin: 8px 0;
+            transition: background 0.2s;
+        }
+
+        .btn-pixel:hover {
+            background-color: var(--soft-blue);
+        }
+
+        .btn-pixel:active {
+            transform: translate(3px, 3px);
+            box-shadow: 1px 1px 0px var(--border-pixel);
+        }
+
+        /* Canvas Stage */
+        #stage-canvas {
+            width: 100%;
+            height: 200px;
+            background-color: #BEE3F8;
+            border: 3px solid var(--border-pixel);
+            border-radius: 4px;
+            margin-bottom: 12px;
+            image-rendering: pixelated;
+        }
+
+        /* Quiz Layout */
+        .question-card {
+            background-color: #fff;
+            border: 3px solid var(--border-pixel);
+            padding: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-align: center;
+            box-shadow: 3px 3px 0px rgba(0,0,0,0.1);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .opt-btn {
+            background-color: #fff;
+            border: 3px solid var(--border-pixel);
+            box-shadow: 3px 3px 0px var(--border-pixel);
+            padding: 12px;
+            font-size: 1rem;
+            font-family: 'Times New Roman', Times, serif;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .opt-btn:hover {
+            background-color: var(--bg-lavender);
+        }
+
+        .feedback-box {
+            display: none;
+            padding: 12px;
+            border: 3px solid var(--border-pixel);
+            margin-top: 8px;
+            border-radius: 4px;
+        }
+
+        .feedback-box.correct {
+            background-color: #D4EDDA;
+            color: #155724;
+        }
+
+        .feedback-box.incorrect {
+            background-color: #F8D7DA;
+            color: #721C24;
+        }
+
+        /* Menu Grid */
+        .menu-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 300px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Level Selection Grid */
+        .level-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .level-card {
+            background-color: #fff;
+            border: 3px solid var(--border-pixel);
+            box-shadow: 4px 4px 0px var(--border-pixel);
+            padding: 16px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .level-card.locked {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background-color: #E2E8F0;
+        }
+
+        /* Pre-quiz info screen */
+        .info-card {
+            background-color: #fff;
+            border: 3px solid var(--border-pixel);
+            padding: 16px;
+            margin-bottom: 12px;
+            font-size: 1rem;
+            line-height: 1.4;
+        }
+
+        .info-card h3 {
+            margin-top: 0;
+            color: var(--primary-purple);
+        }
+
+        .example-list {
+            margin: 5px 0;
+            padding-left: 20px;
+        }
+
+        .ex-good { color: green; }
+        .ex-bad { color: red; }
+
+        /* Dialogs / Confetti Overlay */
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 99;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="audio-controls">
+        <button id="btn-music" class="btn-pixel-sm">🎵 Music: ON</button>
+        <button id="btn-sfx" class="btn-pixel-sm">🔊 SFX: ON</button>
+    </div>
+
+    <!-- HUD -->
+    <div id="top-hud">
+        <div class="hud-stats">
+            <span id="hud-level">Level: 1</span>
+            <span id="hud-xp">XP: 0</span>
+            <span id="hud-acc">Accuracy: 100%</span>
+        </div>
+        <div class="progress-bar-container">
+            <div id="hud-progress-fill" class="progress-bar-fill"></div>
+        </div>
+    </div>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- VIEW: OPENING / STORY -->
+    <div id="view-opening" class="view active" style="text-align: center; justify-content: center; align-items: center;">
+        <h1 style="font-size: 2.2rem; color: var(--primary-purple); margin-bottom: 10px;">Ate and Left No Crumbs</h1>
+        <p style="font-size: 1.2rem; max-width: 500px; line-height: 1.5; margin-bottom: 20px;">
+            People think Cookie Monster can only spell one word: <i>"cookie."</i><br><br>
+            Let's prove them wrong! Help him master English grammar because a real Cookie Monster should know how to spell <i>"monster"</i> too!
+        </p>
+        <button class="btn-pixel" onclick="switchView('view-main-menu')">START</button>
+    </div>
+
+    <!-- VIEW: MAIN MENU -->
+    <div id="view-main-menu" class="view" style="text-align: center; justify-content: center;">
+        <h2 style="font-size: 2rem; margin-bottom: 20px;">Main Menu</h2>
+        <div class="menu-grid">
+            <button class="btn-pixel" onclick="switchView('view-level-select')">Play</button>
+            <button class="btn-pixel" onclick="switchView('view-grammar-guide')">Grammar Guide</button>
+            <button class="btn-pixel" onclick="switchView('view-progress')">Progress</button>
+            <button class="btn-pixel" style="background-color: var(--soft-red); color: white;" onclick="resetProgress()">Reset Progress</button>
+        </div>
+    </div>
+
+    <!-- VIEW: LEVEL SELECT -->
+    <div id="view-level-select" class="view">
+        <h2>Select Level</h2>
+        <div class="level-grid">
+            <div id="card-lvl-1" class="level-card" onclick="startLevel(1)">
+                <h3>Level 1</h3>
+                <p><b>Feed Cookie Monster</b></p>
+                <p>Topic: Verb Tense</p>
+            </div>
+            <div id="card-lvl-2" class="level-card locked" onclick="startLevel(2)">
+                <h3>Level 2</h3>
+                <p><b>Burn the Cookies</b></p>
+                <p>Topic: Spelling</p>
+            </div>
+            <div id="card-lvl-3" class="level-card locked" onclick="startLevel(3)">
+                <h3>Level 3</h3>
+                <p><b>Build Strength</b></p>
+                <p>Topic: Prepositions</p>
+            </div>
+            <div id="card-lvl-4" class="level-card locked" onclick="startLevel(4)">
+                <h3>Level 4</h3>
+                <p><b>Share the Cookies</b></p>
+                <p>Topic: Articles</p>
+            </div>
+        </div>
+        <button class="btn-pixel" style="margin-top: 20px; align-self: center;" onclick="switchView('view-main-menu')">Back to Menu</button>
+    </div>
+
+    <!-- VIEW: PRE-QUIZ LESSON -->
+    <div id="view-lesson" class="view">
+        <h2 id="lesson-title">Level Intro</h2>
+        <div class="info-card">
+            <h3>Goal</h3>
+            <p id="lesson-goal"></p>
+        </div>
+        <div class="info-card">
+            <h3>Grammar Rule</h3>
+            <p id="lesson-rule"></p>
+        </div>
+        <div class="info-card">
+            <h3>Examples</h3>
+            <ul class="example-list">
+                <li class="ex-good" id="lesson-ex1"></li>
+                <li class="ex-good" id="lesson-ex2"></li>
+                <li class="ex-bad" id="lesson-ex3"></li>
+                <li class="ex-bad" id="lesson-ex4"></li>
+            </ul>
+        </div>
+        <div class="info-card">
+            <h3>Common Mistake</h3>
+            <p id="lesson-mistake"></p>
+        </div>
+        <button class="btn-pixel" style="align-self: center;" onclick="beginQuiz()">READY? Start Quiz</button>
+    </div>
+
+    <!-- VIEW: QUIZ & STAGE -->
+    <div id="view-quiz" class="view">
+        <canvas id="stage-canvas" width="760" height="200"></canvas>
+        <div class="question-card" id="q-text">Question text goes here?</div>
+        <div class="options-grid" id="q-options">
+            <!-- Dynamically filled -->
+        </div>
+        <div id="q-feedback" class="feedback-box">
+            <div id="fb-status" style="font-weight: bold; font-size: 1.1rem; margin-bottom: 4px;"></div>
+            <div id="fb-explain">Explanation text</div>
+            <button class="btn-pixel-sm" style="margin-top: 8px; background-color: white;" onclick="nextQuestion()">Continue</button>
+        </div>
+    </div>
+
+    <!-- VIEW: LEVEL SUMMARY -->
+    <div id="view-summary" class="view" style="text-align: center; justify-content: center; align-items: center;">
+        <h2 id="sum-title">🎉 Level Complete!</h2>
+        <p id="sum-desc" style="font-size: 1.2rem; max-width: 500px;"></p>
+        <div id="sum-stats" class="info-card" style="width: 100%; max-width: 400px; text-align: left;"></div>
+        <button id="sum-next-btn" class="btn-pixel" onclick="switchView('view-level-select')">Continue</button>
+    </div>
+
+    <!-- VIEW: GRAMMAR GUIDE -->
+    <div id="view-grammar-guide" class="view">
+        <h2>Grammar Guide</h2>
+        <div class="info-card">
+            <h3>Level 1: Verb Tense</h3>
+            <p>Use base verbs after <b>didn't</b> (e.g. <i>didn't go</i>, not <i>didn't went</i>). Use simple present in <b>if</b>/<b>once</b> clauses predicting future events.</p>
+        </div>
+        <div class="info-card">
+            <h3>Level 2: Spelling Rules</h3>
+            <p>Remember: <b>I before E except after C</b> (<i>receive</i> vs <i>believe</i>). Watch out for double consonants in common suffixes like <i>-tion</i> and <i>-able</i>.</p>
+        </div>
+        <div class="info-card">
+            <h3>Level 3: Prepositions</h3>
+            <p>We say <b>help someone</b> (no 'to'), <b>attend school</b> (no 'to'), but <b>go TO school</b>. Work <b>at</b> or <b>in</b> a market.</p>
+        </div>
+        <div class="info-card">
+            <h3>Level 4: Articles</h3>
+            <p>Use <b>a</b> before consonant sounds, <b>an</b> before vowel sounds (<i>an hour</i>). Use <b>the</b> for specific known nouns.</p>
+        </div>
+        <button class="btn-pixel" style="align-self: center;" onclick="switchView('view-main-menu')">Back to Menu</button>
+    </div>
+
+    <!-- VIEW: PROGRESS -->
+    <div id="view-progress" class="view">
+        <h2>Your Progress</h2>
+        <div class="info-card" id="prog-details">
+            <!-- Dynamic content -->
+        </div>
+        <button class="btn-pixel" style="align-self: center;" onclick="switchView('view-main-menu')">Back to Menu</button>
+    </div>
+</div>
+
+<script>
+/* ==========================================================================
+   1. QUESTION BANK & DATA STRUCTURES
+   ========================================================================== */
+
+const LEVEL1_QUESTIONS = [
+    {
+        q: "My brother ________ to work early yesterday morning.",
+        opts: ["went", "is went", "go", "has went"],
+        ans: 0,
+        exp: "In simple past tense, use the past form verb ('went'). Do not combine 'is' with past tense 'went'."
+    },
+    {
+        q: "She didn't ________ the mandatory training session.",
+        opts: ["attend", "attended", "attending", "attends"],
+        ans: 0,
+        exp: "After 'didn't', always use the base form of the verb ('attend')."
+    },
+    {
+        q: "If my brother ________ studying hard, he will pass.",
+        opts: ["continues", "will continue", "continued", "is continue"],
+        ans: 0,
+        exp: "In conditional clauses with 'if' referring to the future, use the simple present tense ('continues')."
+    },
+    {
+        q: "Once you ________, you can apply for the job.",
+        opts: ["graduate", "graduated", "will graduate", "are graduated"],
+        ans: 0,
+        exp: "Time clauses with 'once' referring to future fulfillment take the simple present tense."
+    },
+    {
+        q: "I didn't ________ for the exam last night.",
+        opts: ["study", "studied", "studying", "was study"],
+        ans: 0,
+        exp: "Auxiliary 'didn't' requires the base verb 'study'."
+    },
+    {
+        q: "He kinda doesn't ________ to go outside today.",
+        opts: ["want", "wants", "wanted", "wanting"],
+        ans: 0,
+        exp: "'Doesn't' takes the base verb 'want' without an '-s'."
+    },
+    {
+        q: "You must ________ your assignment before Friday.",
+        opts: ["submit", "submitted", "submits", "submitting"],
+        ans: 0,
+        exp: "Modal verbs like 'must' are always followed by base verbs."
+    },
+    {
+        q: "They didn't ________ anything about the changes.",
+        opts: ["say", "said", "saying", "says"],
+        ans: 0,
+        exp: "'Didn't' takes base verb 'say'."
+    },
+    {
+        q: "If it ________ tomorrow, we will stay indoors.",
+        opts: ["rains", "will rain", "rained", "is rain"],
+        ans: 0,
+        exp: "In future 'if' clauses, use simple present 'rains'."
+    },
+    {
+        q: "He could not ________ his missing car keys.",
+        opts: ["find", "found", "finds", "finding"],
+        ans: 0,
+        exp: "Modal verbs like 'could' take base verb 'find'."
+    },
+    {
+        q: "Yesterday, she ________ a delicious chocolate cake.",
+        opts: ["baked", "bakes", "is bake", "didn't baked"],
+        ans: 0,
+        exp: "Past action takes simple past verb 'baked'."
+    },
+    {
+        q: "Once he ________ home, we will have dinner.",
+        opts: ["arrives", "arrived", "will arrive", "is arrive"],
+        ans: 0,
+        exp: "Future time clause with 'once' uses present tense 'arrives'."
+    },
+    {
+        q: "We didn't ________ to the cinema last weekend.",
+        opts: ["go", "went", "gone", "going"],
+        ans: 0,
+        exp: "'Didn't' requires base verb 'go'."
+    },
+    {
+        q: "She can ________ three languages fluently.",
+        opts: ["speak", "spoke", "speaks", "speaking"],
+        ans: 0,
+        exp: "Modal 'can' takes base verb 'speak'."
+    },
+    {
+        q: "If you ________ now, you will catch the bus.",
+        opts: ["leave", "will leave", "left", "are leave"],
+        ans: 0,
+        exp: "'If' condition uses simple present 'leave'."
+    },
+    {
+        q: "He didn't ________ his room this morning.",
+        opts: ["clean", "cleaned", "cleans", "cleaning"],
+        ans: 0,
+        exp: "'Didn't' takes base verb 'clean'."
+    },
+    {
+        q: "My sister ________ to university in 2020.",
+        opts: ["went", "is go", "did went", "goes"],
+        ans: 0,
+        exp: "Completed past year event uses past tense 'went'."
+    },
+    {
+        q: "Should we ________ a reservation in advance?",
+        opts: ["make", "made", "makes", "making"],
+        ans: 0,
+        exp: "Modal 'should' takes base verb 'make'."
+    },
+    {
+        q: "Once she ________ her work, she can play.",
+        opts: ["finishes", "finished", "will finish", "is finish"],
+        ans: 0,
+        exp: "'Once' time clause takes simple present 'finishes'."
+    },
+    {
+        q: "They didn't ________ us about the party.",
+        opts: ["tell", "told", "tells", "telling"],
+        ans: 0,
+        exp: "'Didn't' takes base verb 'tell'."
+    }
+];
+
+const LEVEL2_QUESTIONS = [
+    {
+        q: "Select the correct spelling:",
+        opts: ["internship", "internsihp", "intrenship", "internshipp"],
+        ans: 0,
+        exp: "The correct suffix spelling is '-ship' (internship)."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["competition", "conpetetion", "competision", "competetition"],
+        ans: 0,
+        exp: "Correct spelling is 'competition' ending with '-tion'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["regional", "reegional", "regionel", "rigional"],
+        ans: 0,
+        exp: "Correct spelling is 'regional'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["usually", "usally", "usualy", "usuallie"],
+        ans: 0,
+        exp: "'Usually' contains double 'l' before 'y'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["correct", "corect", "currect", "correcct"],
+        ans: 0,
+        exp: "'Correct' is spelled with double 'r'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["market", "marcket", "markit", "markett"],
+        ans: 0,
+        exp: "Correct spelling is 'market'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["presidential", "presidencial", "presidentail", "prezidencial"],
+        ans: 0,
+        exp: "'Presidential' uses '-tial'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["separating", "seperating", "seperatting", "separatting"],
+        ans: 0,
+        exp: "'Separating' comes from 'separate' (a before r)."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["boarding", "bording", "boording", "boardding"],
+        ans: 0,
+        exp: "Correct spelling is 'boarding'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["teaching", "teching", "teeching", "teachng"],
+        ans: 0,
+        exp: "'Teaching' uses the 'ea' vowel group."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["receive", "recieve", "receeve", "recive"],
+        ans: 0,
+        exp: "Remember: I before E except after C -> 'receive'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["believe", "beleive", "beleeve", "belive"],
+        ans: 0,
+        exp: "I before E rule applies: 'believe'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["comfortable", "comftorable", "comfortible", "comfortabel"],
+        ans: 0,
+        exp: "Uses suffix '-able': 'comfortable'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["definitely", "definately", "definatly", "definitly"],
+        ans: 0,
+        exp: "Contains 'finite' inside: 'definitely'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["necessary", "neccessary", "necesary", "necessery"],
+        ans: 0,
+        exp: "One C, double S: 'necessary'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["business", "bizness", "busines", "buisness"],
+        ans: 0,
+        exp: "Spelled 'business' (busy + ness)."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["government", "goverment", "govrenment", "govermentt"],
+        ans: 0,
+        exp: "Do not forget the 'n': 'government'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["knowledge", "knowlege", "knowledg", "nowledge"],
+        ans: 0,
+        exp: "Contains silent 'd' and 'k': 'knowledge'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["grammar", "grammer", "gramar", "grammerr"],
+        ans: 0,
+        exp: "Ends in '-ar': 'grammar'."
+    },
+    {
+        q: "Select the correct spelling:",
+        opts: ["until", "untill", "untel", "untle"],
+        ans: 0,
+        exp: "'Until' has only one 'l' at the end."
+    }
+];
+
+const LEVEL3_QUESTIONS = [
+    {
+        q: "I like to help ________ my father with gardening.",
+        opts: ["(no preposition)", "to", "with to", "for"],
+        ans: 0,
+        exp: "'Help' is followed directly by the object without 'to' (e.g. 'help my father')."
+    },
+    {
+        q: "She attended ________ university in London.",
+        opts: ["(no preposition)", "to", "at", "into"],
+        ans: 0,
+        exp: "'Attend' takes a direct object without 'to' (e.g. 'attend university')."
+    },
+    {
+        q: "He got ________ the top business school.",
+        opts: ["into", "in to", "to into", "at"],
+        ans: 0,
+        exp: "'Get into' is a single phrasal verb meaning to gain admission."
+    },
+    {
+        q: "The event was held ________ a local business accelerator.",
+        opts: ["by", "hold by", "from", "with"],
+        ans: 0,
+        exp: "Passive voice uses 'held by' to indicate the agent."
+    },
+    {
+        q: "My aunt has been working ________ a busy market.",
+        opts: ["at", "to", "into", "on to"],
+        ans: 0,
+        exp: "Use 'at' or 'in' for locations like 'at a market'."
+    },
+    {
+        q: "Can you help ________ me clean the kitchen?",
+        opts: ["(no preposition)", "to", "with to", "for"],
+        ans: 0,
+        exp: "'Help me clean' requires no preposition after 'help'."
+    },
+    {
+        q: "We go ________ school by bus every morning.",
+        opts: ["to", "at", "into to", "(no preposition)"],
+        ans: 0,
+        exp: "'Go' indicates direction toward a destination using 'to'."
+    },
+    {
+        q: "She arrived ________ the airport right on time.",
+        opts: ["at", "to", "into", "for"],
+        ans: 0,
+        exp: "Arriving at specific locations/buildings uses 'at'."
+    },
+    {
+        q: "He introduced his friend ________ the team.",
+        opts: ["to", "with", "at", "for"],
+        ans: 0,
+        exp: "'Introduce someone TO someone'."
+    },
+    {
+        q: "They listened ________ the teacher carefully.",
+        opts: ["to", "at", "(no preposition)", "with"],
+        ans: 0,
+        exp: "'Listen' requires 'to' when specifying an object."
+    },
+    {
+        q: "Are you interested ________ learning new languages?",
+        opts: ["in", "on", "at", "about"],
+        ans: 0,
+        exp: "Adjective phrase: 'interested IN something'."
+    },
+    {
+        q: "She is very good ________ mathematics.",
+        opts: ["at", "in", "on", "with"],
+        ans: 0,
+        exp: "We say 'good AT' an activity or subject."
+    },
+    {
+        q: "The building was designed ________ a famous architect.",
+        opts: ["by", "from", "with", "through"],
+        ans: 0,
+        exp: "Passive agent uses 'by'."
+    },
+    {
+        q: "He spent time helping ________ his brother with homework.",
+        opts: ["(no preposition)", "to", "for", "with"],
+        ans: 0,
+        exp: "'Helping his brother' - no preposition directly after 'helping'."
+    },
+    {
+        q: "Did you attend ________ the meeting yesterday?",
+        opts: ["(no preposition)", "to", "at", "for"],
+        ans: 0,
+        exp: "'Attend the meeting' takes no preposition."
+    },
+    {
+        q: "She succeeded ________ passing her driving test.",
+        opts: ["in", "at", "on", "to"],
+        ans: 0,
+        exp: "Verb pattern: 'succeed IN doing something'."
+    },
+    {
+        q: "We are waiting ________ the train to arrive.",
+        opts: ["for", "to", "at", "on"],
+        ans: 0,
+        exp: "We 'wait FOR' something or someone."
+    },
+    {
+        q: "He depends ________ his parents for support.",
+        opts: ["on", "in", "at", "to"],
+        ans: 0,
+        exp: "Verb pattern: 'depend ON'."
+    },
+    {
+        q: "They discussed ________ the project for two hours.",
+        opts: ["(no preposition)", "about", "on", "over"],
+        ans: 0,
+        exp: "'Discuss' takes a direct object without 'about'."
+    },
+    {
+        q: "She belongs ________ a local sports club.",
+        opts: ["to", "at", "in", "with"],
+        ans: 0,
+        exp: "Verb pattern: 'belong TO'."
+    }
+];
+
+const LEVEL4_QUESTIONS = [
+    {
+        q: "I will be back in half ________ hour.",
+        opts: ["an", "a", "the", "(no article)"],
+        ans: 0,
+        exp: "'Hour' starts with a silent 'h' (vowel sound 'our'), so use 'an'."
+    },
+    {
+        q: "She bought fresh vegetables in ________ market.",
+        opts: ["the", "a", "an", "(no article)"],
+        ans: 0,
+        exp: "Referring to a specific or known local market takes 'the'."
+    },
+    {
+        q: "He bought a leather bag at ________ bag store.",
+        opts: ["a", "an", "the", "(no article)"],
+        ans: 0,
+        exp: "Singular countable noun starting with consonant sound takes 'a'."
+    },
+    {
+        q: "They are studying at ________ specialized schools.",
+        opts: ["(no article)", "a", "an", "the"],
+        ans: 0,
+        exp: "Plural nouns in a general sense take no article."
+    },
+    {
+        q: "She is ________ honest person.",
+        opts: ["an", "a", "the", "(no article)"],
+        ans: 0,
+        exp: "'Honest' has a silent 'h' (vowel sound), so use 'an'."
+    },
+    {
+        q: "________ Sun rises in the east.",
+        opts: ["The", "A", "An", "(no article)"],
+        ans: 0,
+        exp: "Unique astronomical bodies take 'The'."
+    },
+    {
+        q: "He plays ________ guitar very well.",
+        opts: ["the", "a", "an", "(no article)"],
+        ans: 0,
+        exp: "Musical instruments when spoken of as skills take 'the'."
+    },
+    {
+        q: "I need ________ water to drink.",
+        opts: ["(no article)", "a", "an", "the"],
+        ans: 0,
+        exp: "Uncountable nouns in a general sense take no article."
+    },
+    {
+        q: "She wants to become ________ engineer.",
+        opts: ["an", "a", "the", "(no article)"],
+        ans: 0,
+        exp: "Professions starting with vowel sound take 'an'."
+    },
+    {
+        q: "This is ________ best cookie I have ever eaten!",
+        opts: ["the", "a", "an", "(no article)"],
+        ans: 0,
+        exp: "Superlatives ('best') always take 'the'."
+    },
+    {
+        q: "We saw ________ European owl at the zoo.",
+        opts: ["a", "an", "the", "(no article)"],
+        ans: 0,
+        exp: "'European' starts with a consonant sound ('yoo-'), so use 'a'."
+    },
+    {
+        q: "She lives in ________ United States.",
+        opts: ["the", "a", "an", "(no article)"],
+        ans: 0,
+        exp: "Country names that are plural or contain 'States/Kingdom' take 'the'."
+    },
+    {
+        q: "Cats are ________ intelligent animals.",
+        opts: ["(no article)", "a", "an", "the"],
+        ans: 0,
+        exp: "Plural general statements take no article."
+    },
+    {
+        q: "He gave me ________ apple from his basket.",
+        opts: ["an", "a", "the", "(no article)"],
+        ans: 0,
+        exp: "Singular noun starting with vowel sound 'a' takes 'an'."
+    },
+    {
+        q: "Can you pass me ________ salt, please?",
+        opts: ["the", "a", "an", "(no article)"],
+        ans: 0,
+        exp: "Specific item on the table takes 'the'."
+    },
+    {
+        q: "She went to ________ hospital to visit her friend.",
+        opts: ["the", "a", "an", "(no article)"],
+        ans: 0,
+        exp: "Referring to a specific hospital building takes 'the'."
+    },
+    {
+        q: "He has ________ university degree in science.",
+        opts: ["a", "an", "the", "(no article)"],
+        ans: 0,
+        exp: "'University' begins with consonant sound ('yoo-'), so use 'a'."
+    },
+    {
+        q: "________ honesty is the best policy.",
+        opts: ["(no article)", "A", "An", "The"],
+        ans: 0,
+        exp: "Abstract concepts in general take no article."
+    },
+    {
+        q: "They visited ________ Eiffel Tower last summer.",
+        opts: ["the", "a", "an", "(no article)"],
+        ans: 0,
+        exp: "Famous landmarks take 'the'."
+    },
+    {
+        q: "I waited for ________ hour and a half.",
+        opts: ["an", "a", "the", "(no article)"],
+        ans: 0,
+        exp: "'Hour' starts with a vowel sound, requiring 'an'."
+    }
+];
+
+const LESSON_DATA = {
+    1: {
+        title: "Level 1: Feed Cookie Monster (Verb Tense)",
+        goal: "Help Cookie Monster get meals by mastering simple past tense and verb forms after auxiliaries.",
+        rule: "1) Use base verbs after 'didn't' and modals (can, must). 2) Use simple present in 'if'/'once' future clauses.",
+        ex1: "Correct: He didn't go to work.",
+        ex2: "Correct: If it rains, we will stay home.",
+        ex3: "Incorrect: He didn't went to work.",
+        ex4: "Incorrect: If it will rain, we will stay home.",
+        mistake: "Learners often double-mark the past tense (didn't + past verb). 'Didn't' already carries the past tense!"
+    },
+    2: {
+        title: "Level 2: Burn the Cookies (Spelling)",
+        goal: "Help Cookie Monster exercise off extra weight by identifying common spelling patterns.",
+        rule: "Watch out for silent letters, suffix forms (-tion, -ship, -able), and double letters.",
+        ex1: "Correct: receive, competition, usually",
+        ex2: "Correct: internship, necessary",
+        ex3: "Incorrect: recieve, conpetetion, usally",
+        ex4: "Incorrect: internsihp, neccessary",
+        mistake: "English spelling isn't strictly phonetic. Pay attention to common prefix and suffix rules!"
+    },
+    3: {
+        title: "Level 3: Build Strength (Prepositions)",
+        goal: "Help Cookie Monster build muscles by using prepositions accurately.",
+        rule: "Certain verbs take direct objects without prepositions (help, attend, discuss). Others require specific prepositions (good at, depend on).",
+        ex1: "Correct: Help my father / Attend university",
+        ex2: "Correct: Get into university / Work at a market",
+        ex3: "Incorrect: Help to my father / Attend to university",
+        ex4: "Incorrect: Got in to university / Working in market",
+        mistake: "Translating directly from native languages often adds unnecessary prepositions like 'to'."
+    },
+    4: {
+        title: "Level 4: Share the Cookies (Articles)",
+        goal: "Help Monster share cookies with his tiny friend by mastering 'a', 'an', and 'the'.",
+        rule: "Use 'a' before consonant sounds, 'an' before vowel sounds (even silent H), 'the' for specific items, and no article for general plurals.",
+        ex1: "Correct: an hour / a university / the Sun",
+        ex2: "Correct: specialized schools (no article)",
+        ex3: "Incorrect: a hour / an university",
+        ex4: "Incorrect: the specialized schools (when speaking generally)",
+        mistake: "Focus on the SOUND of the following word, not just the starting letter!"
+    }
+};
+
+/* ==========================================================================
+   2. STATE MANAGEMENT & LOCALSTORAGE
+   ========================================================================== */
+
+let gameState = {
+    xp: 0,
+    totalAnswered: 0,
+    totalCorrect: 0,
+    unlockedLevels: [1],
+    currentLevel: 1,
+    currentQIndex: 0,
+    levelQuestions: [],
+    musicOn: true,
+    sfxOn: true
+};
+
+function saveState() {
+    localStorage.setItem('cookie_monster_grammar_state', JSON.stringify(gameState));
+}
+
+function loadState() {
+    const data = localStorage.getItem('cookie_monster_grammar_state');
+    if (data) {
+        try {
+            const parsed = JSON.parse(data);
+            gameState = { ...gameState, ...parsed };
+        } catch (e) {
+            console.error("Error loading state", e);
+        }
+    }
+    updateHUD();
+    updateLevelCards();
+}
+
+function resetProgress() {
+    if (confirm("Are you sure you want to reset all progress?")) {
+        gameState = {
+            xp: 0,
+            totalAnswered: 0,
+            totalCorrect: 0,
+            unlockedLevels: [1],
+            currentLevel: 1,
+            currentQIndex: 0,
+            levelQuestions: [],
+            musicOn: gameState.musicOn,
+            sfxOn: gameState.sfxOn
+        };
+        saveState();
+        updateHUD();
+        updateLevelCards();
+        switchView('view-main-menu');
+    }
+}
+
+/* ==========================================================================
+   3. AUDIO SYNTHESIS (Web Audio API)
+   ========================================================================== */
+
+let audioCtx = null;
+let musicInterval = null;
+
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+}
+
+function playSFX(type) {
+    if (!gameState.sfxOn) return;
+    initAudio();
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    const now = audioCtx.currentTime;
+
+    if (type === 'correct') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now); // C5
+        osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+        osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
+    } else if (type === 'incorrect') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now); // A3
+        osc.frequency.setValueAtTime(180, now + 0.15);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.35);
+    } else if (type === 'complete') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(554.37, now + 0.1);
+        osc.frequency.setValueAtTime(659.25, now + 0.2);
+        osc.frequency.setValueAtTime(880, now + 0.3);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+        osc.start(now);
+        osc.stop(now + 0.6);
+    }
+}
+
+// Simple retro background loop
+const bgNotes = [261.63, 293.66, 329.63, 349.23, 392.00, 329.63, 293.66, 261.63];
+let noteIdx = 0;
+
+function startMusic() {
+    if (musicInterval) clearInterval(musicInterval);
+    musicInterval = setInterval(() => {
+        if (!gameState.musicOn) return;
+        initAudio();
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(bgNotes[noteIdx], audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.25);
+        noteIdx = (noteIdx + 1) % bgNotes.length;
+    }, 300);
+}
+
+document.getElementById('btn-music').addEventListener('click', () => {
+    gameState.musicOn = !gameState.musicOn;
+    document.getElementById('btn-music').textContent = `🎵 Music: ${gameState.musicOn ? 'ON' : 'OFF'}`;
+    saveState();
+});
+
+document.getElementById('btn-sfx').addEventListener('click', () => {
+    gameState.sfxOn = !gameState.sfxOn;
+    document.getElementById('btn-sfx').textContent = `🔊 SFX: ${gameState.sfxOn ? 'ON' : 'OFF'}`;
+    saveState();
+});
+
+/* ==========================================================================
+   4. CANVAS ANIMATION ENGINE (Cute Pixel-Art Rendering)
+   ========================================================================== */
+
+const canvas = document.getElementById('stage-canvas');
+const ctx = canvas.getContext('2d');
+
+let animState = {
+    monsterFatness: 0, // -2 (skinny) to +2 (fat/muscular)
+    action: 'idle',    // idle, eat, run, pushup, phone
+    cookiePos: null,   // {x, y}
+    particles: [],
+    frame: 0
+};
+
+function drawPixelRect(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+}
+
+function drawCookieMonster(x, y, fatness, action, frame) {
+    ctx.save();
+
+    // Body width scaling based on level/fatness
+    let bodyW = 50 + fatness * 12;
+    let bodyH = 60;
+    let color = "#1E90FF"; // Cookie Monster blue
+
+    // LEVEL 3 Muscle Mode
+    let isMuscular = (gameState.currentLevel === 3 && fatness > 0);
+
+    // Push-up position shift
+    let drawY = y;
+    if (action === 'pushup') {
+        let pushOffset = Math.sin(frame * 0.2) * 10;
+        drawY = y + 20 + pushOffset;
+    }
+
+    // Body
+    drawPixelRect(x - bodyW/2, drawY - bodyH, bodyW, bodyH, color);
+
+    // Biceps if muscular
+    if (isMuscular) {
+        let muscleSize = Math.min(20, fatness * 8);
+        drawPixelRect(x - bodyW/2 - muscleSize, drawY - bodyH + 15, muscleSize, 20, color);
+        drawPixelRect(x + bodyW/2, drawY - bodyH + 15, muscleSize, 20, color);
+    }
+
+    // Googly Eyes (Classic Cookie Monster)
+    let eyeY = drawY - bodyH + 12;
+    // Left eye
+    drawPixelRect(x - 14, eyeY, 12, 12, "#FFF");
+    drawPixelRect(x - 12 + Math.sin(frame*0.1)*2, eyeY + 3, 4, 4, "#000"); // pupil
+    // Right eye
+    drawPixelRect(x + 2, eyeY, 12, 12, "#FFF");
+    drawPixelRect(x + 4 + Math.cos(frame*0.1)*2, eyeY + 2, 4, 4, "#000"); // pupil
+
+    // Mouth / Action Expression
+    let mouthY = drawY - bodyH + 30;
+    if (action === 'eat') {
+        drawPixelRect(x - 12, mouthY, 24, 16, "#000"); // open mouth
+        // crumbs
+        drawPixelRect(x - 16 + (frame%5), mouthY + 12, 4, 4, "#C4A484");
+    } else if (action === 'phone') {
+        drawPixelRect(x - 8, mouthY + 4, 16, 4, "#000"); // neutral mouth
+        // Draw smartphone
+        drawPixelRect(x + bodyW/2 - 10, drawY - 25, 12, 18, "#333");
+        drawPixelRect(x + bodyW/2 - 8, drawY - 23, 8, 12, "#87CEEB"); // screen glowing
+    } else {
+        drawPixelRect(x - 10, mouthY + 4, 20, 6, "#000"); // normal mouth
+    }
+
+    // Treadmill or ground props
+    if (gameState.currentLevel === 2) {
+        // Draw Treadmill
+        drawPixelRect(x - 60, y, 120, 8, "#555");
+        drawPixelRect(x + 45, y - 40, 6, 40, "#777"); // handle
+        if (action === 'run') {
+            // Sweat drops
+            drawPixelRect(x + 15, drawY - bodyH - 5 + (frame%10), 4, 6, "#00BFFF");
+        }
+    }
+
+    ctx.restore();
+}
+
+function drawTinyMonster(x, y, fatness) {
+    let bodyW = 30 + fatness * 6;
+    let bodyH = 40;
+    let color = "#4169E1";
+
+    drawPixelRect(x - bodyW/2, y - bodyH, bodyW, bodyH, color);
+    // Eyes
+    drawPixelRect(x - 8, y - bodyH + 8, 8, 8, "#FFF");
+    drawPixelRect(x - 6, y - bodyH + 10, 3, 3, "#000");
+    drawPixelRect(x + 1, y - bodyH + 8, 8, 8, "#FFF");
+    drawPixelRect(x + 2, y - bodyH + 10, 3, 3, "#000");
+    // Mouth
+    drawPixelRect(x - 6, y - bodyH + 22, 12, 4, "#000");
+}
+
+function drawCookie(x, y) {
+    drawPixelRect(x - 10, y - 10, 20, 20, "#C4A484");
+    // Chocolate chips
+    drawPixelRect(x - 5, y - 5, 4, 4, "#4A2E10");
+    drawPixelRect(x + 2, y - 3, 4, 4, "#4A2E10");
+    drawPixelRect(x - 2, y + 2, 4, 4, "#4A2E10");
+}
+
+function renderStage() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    animState.frame++;
+
+    // Background sky/floor
+    drawPixelRect(0, 0, canvas.width, 160, "#E0F7FA");
+    drawPixelRect(0, 160, canvas.width, 40, "#A5D6A7"); // grass/floor
+
+    // Level 4 Special: Floating Cloud / Two Monsters
+    if (gameState.currentLevel === 4) {
+        // Top cloud platform
+        drawPixelRect(300, 70, 160, 20, "#FFF");
+        drawPixelRect(320, 60, 120, 10, "#FFF");
+
+        // Top Cookie Monster
+        drawCookieMonster(380, 65, 0, 'idle', animState.frame);
+
+        // Giant Cookie Bowl
+        drawPixelRect(420, 45, 30, 15, "#D2B48C");
+
+        // Bottom Tiny Cookie Monster
+        drawTinyMonster(380, 160, animState.monsterFatness);
+    } else {
+        // Single Monster centered
+        let posX = canvas.width / 2;
+        let posY = 160;
+        drawCookieMonster(posX, posY, animState.monsterFatness, animState.action, animState.frame);
+    }
+
+    // Cookie falling animation
+    if (animState.cookiePos) {
+        drawCookie(animState.cookiePos.x, animState.cookiePos.y);
+        animState.cookiePos.y += 5;
+
+        // Hit monster mouth
+        if (animState.cookiePos.y >= 120) {
+            animState.cookiePos = null;
+            animState.action = 'eat';
+            setTimeout(() => { animState.action = 'idle'; }, 1000);
+        }
+    }
+
+    requestAnimationFrame(renderStage);
+}
+
+/* Confetti System */
+const confCanvas = document.getElementById('confetti-canvas');
+const confCtx = confCanvas.getContext('2d');
+let confettiList = [];
+
+function triggerConfetti() {
+    confCanvas.width = confCanvas.clientWidth;
+    confCanvas.height = confCanvas.clientHeight;
+    confettiList = [];
+    for (let i = 0; i < 80; i++) {
+        confettiList.push({
+            x: Math.random() * confCanvas.width,
+            y: Math.random() * confCanvas.height - confCanvas.height,
+            w: Math.random() * 8 + 4,
+            h: Math.random() * 8 + 4,
+            color: ['#FF6B6B', '#77DD77', '#AEC6CF', '#D8B4F8', '#FFFDD0'][Math.floor(Math.random() * 5)],
+            vy: Math.random() * 3 + 2,
+            vx: Math.random() * 2 - 1
+        });
+    }
+    renderConfetti();
+}
+
+function renderConfetti() {
+    confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+    let active = false;
+    confettiList.forEach(p => {
+        p.y += p.vy;
+        p.x += p.vx;
+        confCtx.fillStyle = p.color;
+        confCtx.fillRect(p.x, p.y, p.w, p.h);
+        if (p.y < confCanvas.height) active = true;
+    });
+    if (active) requestAnimationFrame(renderConfetti);
+}
+
+/* ==========================================================================
+   5. GAME NAVIGATION & LOGIC
+   ========================================================================== */
+
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+
+    if (viewId === 'view-progress') {
+        renderProgressScreen();
+    }
+}
+
+function updateHUD() {
+    document.getElementById('hud-level').textContent = `Level: ${gameState.currentLevel}`;
+    document.getElementById('hud-xp').textContent = `XP: ${gameState.xp}`;
+
+    let acc = gameState.totalAnswered > 0
+        ? Math.round((gameState.totalCorrect / gameState.totalAnswered) * 100)
+        : 100;
+    document.getElementById('hud-acc').textContent = `Accuracy: ${acc}%`;
+
+    let currentQCount = gameState.levelQuestions.length || 20;
+    let progressPct = Math.min(100, Math.round((gameState.currentQIndex / currentQCount) * 100));
+    document.getElementById('hud-progress-fill').style.width = `${progressPct}%`;
+}
+
+function updateLevelCards() {
+    for (let i = 1; i <= 4; i++) {
+        const card = document.getElementById(`card-lvl-${i}`);
+        if (gameState.unlockedLevels.includes(i)) {
+            card.classList.remove('locked');
+        } else {
+            card.classList.add('locked');
+        }
+    }
+}
+
+function startLevel(lvlNum) {
+    if (!gameState.unlockedLevels.includes(lvlNum)) return;
+
+    gameState.currentLevel = lvlNum;
+    gameState.currentQIndex = 0;
+    animState.monsterFatness = 0;
+    animState.action = 'idle';
+
+    // Load and shuffle questions
+    let rawQ = [];
+    if (lvlNum === 1) rawQ = [...LEVEL1_QUESTIONS];
+    else if (lvlNum === 2) rawQ = [...LEVEL2_QUESTIONS];
+    else if (lvlNum === 3) rawQ = [...LEVEL3_QUESTIONS];
+    else if (lvlNum === 4) rawQ = [...LEVEL4_QUESTIONS];
+
+    gameState.levelQuestions = shuffleArray(rawQ);
+
+    // Show Lesson Intro
+    const lesson = LESSON_DATA[lvlNum];
+    document.getElementById('lesson-title').textContent = lesson.title;
+    document.getElementById('lesson-goal').textContent = lesson.goal;
+    document.getElementById('lesson-rule').textContent = lesson.rule;
+    document.getElementById('lesson-ex1').textContent = lesson.ex1;
+    document.getElementById('lesson-ex2').textContent = lesson.ex2;
+    document.getElementById('lesson-ex3').textContent = lesson.ex3;
+    document.getElementById('lesson-ex4').textContent = lesson.ex4;
+    document.getElementById('lesson-mistake').textContent = lesson.mistake;
+
+    saveState();
+    updateHUD();
+    switchView('view-lesson');
+}
+
+function beginQuiz() {
+    switchView('view-quiz');
+    displayQuestion();
+}
+
+function displayQuestion() {
+    if (gameState.currentQIndex >= gameState.levelQuestions.length) {
+        finishLevel();
+        return;
+    }
+
+    updateHUD();
+    document.getElementById('q-feedback').style.display = 'none';
+
+    const qData = gameState.levelQuestions[gameState.currentQIndex];
+    document.getElementById('q-text').textContent = qData.q;
+
+    // Shuffle options while keeping track of correct answer
+    const optionsContainer = document.getElementById('q-options');
+    optionsContainer.innerHTML = '';
+
+    let optsWithIndex = qData.opts.map((opt, idx) => ({ text: opt, isCorrect: idx === qData.ans }));
+    optsWithIndex = shuffleArray(optsWithIndex);
+
+    optsWithIndex.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.textContent = item.text;
+        btn.onclick = () => handleAnswer(item.isCorrect, qData.exp, btn);
+        optionsContainer.appendChild(btn);
+    });
+}
+
+function handleAnswer(isCorrect, expText, clickedBtn) {
+    // Disable all option buttons
+    document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+
+    gameState.totalAnswered++;
+
+    const fbBox = document.getElementById('q-feedback');
+    const fbStatus = document.getElementById('fb-status');
+    const fbExplain = document.getElementById('fb-explain');
+
+    fbBox.style.display = 'block';
+    fbExplain.textContent = expText;
+
+    if (isCorrect) {
+        gameState.xp += 10;
+        gameState.totalCorrect++;
+        playSFX('correct');
+
+        fbBox.className = 'feedback-box correct';
+        fbStatus.textContent = '✓ Correct!';
+
+        // Trigger animations based on level
+        if (gameState.currentLevel === 1) {
+            animState.cookiePos = { x: canvas.width / 2, y: 0 };
+            animState.monsterFatness = Math.min(2, animState.monsterFatness + 1);
+        } else if (gameState.currentLevel === 2) {
+            animState.action = 'run';
+            animState.monsterFatness = Math.max(-2, animState.monsterFatness - 1);
+        } else if (gameState.currentLevel === 3) {
+            animState.action = 'pushup';
+            animState.monsterFatness = Math.min(2, animState.monsterFatness + 1);
+        } else if (gameState.currentLevel === 4) {
+            animState.cookiePos = { x: 380, y: 70 };
+            animState.monsterFatness = Math.min(2, animState.monsterFatness + 1);
+        }
+    } else {
+        playSFX('incorrect');
+        fbBox.className = 'feedback-box incorrect';
+        fbStatus.textContent = '✗ Not quite!';
+
+        if (gameState.currentLevel === 1) {
+            animState.action = 'idle';
+            animState.monsterFatness = Math.max(-2, animState.monsterFatness - 1); // thinner, never skeleton
+        } else if (gameState.currentLevel === 2) {
+            animState.action = 'phone';
+            animState.monsterFatness = Math.min(2, animState.monsterFatness + 1);
+        } else if (gameState.currentLevel === 3) {
+            animState.action = 'phone';
+            animState.monsterFatness = Math.max(-1, animState.monsterFatness - 1);
+        } else if (gameState.currentLevel === 4) {
+            animState.monsterFatness = Math.max(-2, animState.monsterFatness - 1);
+        }
+    }
+
+    saveState();
+    updateHUD();
+}
+
+function nextQuestion() {
+    gameState.currentQIndex++;
+    if (animState.action === 'run' || animState.action === 'pushup' || animState.action === 'phone') {
+        animState.action = 'idle';
+    }
+    displayQuestion();
+}
+
+function finishLevel() {
+    playSFX('complete');
+
+    let nextLvl = gameState.currentLevel + 1;
+    if (nextLvl <= 4 && !gameState.unlockedLevels.includes(nextLvl)) {
+        gameState.unlockedLevels.push(nextLvl);
+    }
+    saveState();
+    updateLevelCards();
+
+    const sumTitle = document.getElementById('sum-title');
+    const sumDesc = document.getElementById('sum-desc');
+    const sumStats = document.getElementById('sum-stats');
+
+    if (gameState.currentLevel === 4) {
+        sumTitle.textContent = "🏆 Congratulations!";
+        sumDesc.textContent = "Cookie Monster has mastered English Grammar! He ate and left no crumbs!";
+        triggerConfetti();
+    } else {
+        sumTitle.textContent = "🎉 Level Complete!";
+        sumDesc.textContent = `Great job! You have completed Level ${gameState.currentLevel}. Cookie Monster is healthier and stronger!`;
+    }
+
+    let acc = Math.round((gameState.totalCorrect / gameState.totalAnswered) * 100);
+    sumStats.innerHTML = `
+        <p><b>Total XP:</b> ${gameState.xp}</p>
+        <p><b>Overall Accuracy:</b> ${acc}%</p>
+        <p><b>Levels Unlocked:</b> ${gameState.unlockedLevels.length} / 4</p>
+    `;
+
+    switchView('view-summary');
+}
+
+function renderProgressScreen() {
+    const box = document.getElementById('prog-details');
+    let acc = gameState.totalAnswered > 0 ? Math.round((gameState.totalCorrect / gameState.totalAnswered) * 100) : 100;
+    let pct = Math.round((gameState.unlockedLevels.length / 4) * 100);
+
+    box.innerHTML = `
+        <p><b>Total XP:</b> ${gameState.xp}</p>
+        <p><b>Overall Accuracy:</b> ${acc}%</p>
+        <p><b>Questions Answered:</b> ${gameState.totalAnswered}</p>
+        <p><b>Levels Completed:</b> ${gameState.unlockedLevels.length - 1} / 4</p>
+        <p><b>Grammar Mastery:</b> ${pct}%</p>
+    `;
+}
+
+function shuffleArray(array) {
+    let arr = [...array];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+/* ==========================================================================
+   6. INIT & RUN
+   ========================================================================== */
+
+window.onload = () => {
+    loadState();
+    startMusic();
+    requestAnimationFrame(renderStage);
+};
+</script>
+</body>
+</html>
